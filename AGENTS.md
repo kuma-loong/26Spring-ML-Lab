@@ -22,6 +22,9 @@
 - 提交前应优先保留与任务直接相关的改动，避免混入无关文件。
 - 若新增或修改项目依赖定义，应同步维护相关版本管理文件。
 - 不得擅自创建、切换或删除分支，除非用户明确要求。
+- `git commit` 信息必须遵循 `<type>(<scope>): <summary>` 格式，例如 `feat(lab1): complete tasks 1 and 2 notebook`。
+- `type` 推荐使用 `feat`、`fix`、`docs`、`refactor`、`test`、`chore`；`scope` 应尽量指向具体实验、模块或目录。
+- `summary` 使用简洁英文短语，描述本次提交的直接改动，不写空泛标题，不加句号。
 
 ## Python 与环境管理
 
