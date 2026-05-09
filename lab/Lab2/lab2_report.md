@@ -248,6 +248,31 @@
 - `activation ∈ {relu, leaky_relu}`
 - `dropout_p ∈ {0.0, 0.2}`
 
+实现思路：
+- 单变量实验只能回答“某一个参数单独变化时会发生什么”，但真实模型效果往往由多个参数共同决定。
+- 因此这里在单变量实验的基础上，选取几个表现较好的候选值组成一个紧凑搜索网格，再用统一的 `run_experiment(...)` 逐组训练。
+- 为了保证公平，所有组合保持相同的优化器、学习率和训练轮数，仍然按验证集 `val_acc` 优先、`val_loss` 次优选择最优组合。
+
+关键代码片段：
+
+```python
+joint_search_configs = {}
+for batch_size_value in [64, 128]:
+    for hidden_dims_value in [[256], [128, 128, 128]]:
+        for activation_value in ["relu", "leaky_relu"]:
+            for dropout_value in [0.0, 0.2]:
+                name = (
+                    f"bs={batch_size_value} | hd={hidden_dims_value} | "
+                    f"act={activation_value} | drop={dropout_value}"
+                )
+                joint_search_configs[name] = dict(
+                    batch_size=batch_size_value,
+                    hidden_dims=hidden_dims_value,
+                    activation_name=activation_value,
+                    dropout_p=dropout_value,
+                )
+```
+
 最优联合调参结果：
 
 | 最优配置 | epoch | train_loss | train_acc | val_loss | val_acc | time(s) |
@@ -268,6 +293,25 @@
 增强策略：
 - 只对训练集使用 `RandomRotation(15)` 和 `RandomCrop(28, padding=2)`
 - 验证集和测试集继续使用普通标准化变换
+
+实现思路：
+- 数据增强的目标不是让训练集更容易，而是主动制造更复杂、更接近真实扰动的输入，让模型学到“旋转后、轻微平移后仍然是同一个数字”的不变性。
+- 这里严格区分训练、验证、测试三类数据：只有训练集使用随机增强；验证集和测试集保持固定预处理，以免评价结果被随机因素污染。
+- 为了对比增强前后的差异，我保持模型结构不变，只替换训练集变换，这样观察到的效果可以主要归因于数据增强本身。
+
+关键代码片段：
+
+```python
+train_aug_transform = transforms.Compose([
+    transforms.RandomRotation(15),
+    transforms.RandomCrop(28, padding=2),
+    transforms.ToTensor(),
+    transforms.Normalize(MNIST_MEAN, MNIST_STD),
+])
+
+train_full_aug = datasets.MNIST("./data", train=True, download=True, transform=train_aug_transform)
+train_dataset_aug = Subset(train_full_aug, train_indices)
+```
 
 增强前后对比：
 
@@ -290,6 +334,32 @@ CNN 结构：
 - `Conv2d(1,32,3,padding=1) + BatchNorm2d + ReLU + MaxPool2d`
 - `Conv2d(32,64,3,padding=1) + BatchNorm2d + ReLU + MaxPool2d`
 - `Flatten + Linear(64*7*7,128) + ReLU + Dropout(0.25) + Linear(128,10)`
+
+实现思路：
+- 基础 MLP 先把图片拉平成 784 维向量，再做全连接分类，这种方式无法显式利用像素之间的空间邻接关系。
+- 因此这里改用 CNN：先用卷积层提取局部纹理和笔画特征，再用池化压缩空间尺寸，最后通过全连接层完成分类。
+- `BatchNorm2d` 用来稳定训练过程，`Dropout(0.25)` 用来抑制后端分类头过拟合，这样既保留卷积特征提取能力，也兼顾训练稳定性。
+
+关键代码片段：
+
+```python
+def build_cnn():
+    return nn.Sequential(
+        nn.Conv2d(1, 32, kernel_size=3, padding=1),
+        nn.BatchNorm2d(32),
+        nn.ReLU(),
+        nn.MaxPool2d(2),
+        nn.Conv2d(32, 64, kernel_size=3, padding=1),
+        nn.BatchNorm2d(64),
+        nn.ReLU(),
+        nn.MaxPool2d(2),
+        nn.Flatten(),
+        nn.Linear(64 * 7 * 7, 128),
+        nn.ReLU(),
+        nn.Dropout(0.25),
+        nn.Linear(128, 10),
+    )
+```
 
 CNN 与基线、最佳 MLP 的对比：
 
