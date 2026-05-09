@@ -181,6 +181,7 @@
 ![Best Single Compare](artifacts/figures/best_single_compare.png)
 
 结论：
+- 这张图中部分曲线会重合，因为 `batch_size=64`、`1 hidden layer`、`relu`、`dropout_p=0.0` 这 4 组最优单变量设置都回到了基线参数，因此它们对应的训练与验证轨迹完全一致。
 - 单变量最佳结果来自“网络宽度”方向，即 `hidden_dim=512`。
 - 从统一指标表也能看出，`hidden_dim=512` 虽然 `train_loss` 不是最低、`time(s)` 也不是最短，但它的 `val_acc=97.51%` 最高、`val_loss=0.0813` 最低，说明在模型选择阶段，验证集指标比单纯训练更充分或训练更快更值得优先参考。
 

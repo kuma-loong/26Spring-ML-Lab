@@ -5,3 +5,7 @@
 
 # Python
 *.venv
+
+# Lab2 local files
+lab/Lab2/data/
+lab/Lab2/temp.txt
