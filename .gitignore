@@ -9,3 +9,6 @@
 # Lab2 local files
 lab/Lab2/data/
 lab/Lab2/temp.txt
+
+# Leetcode
+*.cph
